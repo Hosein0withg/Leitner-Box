@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { DecksPage } from './pages/DecksPage';
@@ -7,12 +7,26 @@ import { StudySessionPage } from './pages/StudySessionPage';
 import { AllCardsPage } from './pages/AllCardsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { createDeck, createFlashcard } from './logic/deckLogic';
-import type { Deck, Flashcard, StudySession } from './types/models';
+import { loadAppState, saveAppState } from './storage/localStorage';
+import type { AppSettings, Deck, Flashcard, StudySession } from './types/models';
 
 export function App() {
-    const [decks, setDecks] = useState<Deck[]>([]);
-    const [cards, setCards] = useState<Flashcard[]>([]);
-    const [activeSession, setActiveSession] = useState<StudySession | null>(null);
+    const [initialState] = useState(() => loadAppState());
+    const [decks, setDecks] = useState<Deck[]>(initialState.decks);
+    const [cards, setCards] = useState<Flashcard[]>(initialState.cards);
+    const [activeSession, setActiveSession] = useState<StudySession | null>(
+        initialState.activeSession
+    );
+    const [settings] = useState<AppSettings>(initialState.settings);
+
+    useEffect(() => {
+        saveAppState({
+            decks,
+            cards,
+            activeSession,
+            settings,
+        });
+    }, [decks, cards, activeSession, settings]);
 
     const handleAddDeck = (name: string) => {
         setDecks((prev) => [...prev, createDeck(name)]);
