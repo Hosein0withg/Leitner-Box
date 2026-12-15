@@ -17,7 +17,7 @@ export function App() {
     const [activeSession, setActiveSession] = useState<StudySession | null>(
         initialState.activeSession
     );
-    const [settings] = useState<AppSettings>(initialState.settings);
+    const [settings, setSettings] = useState<AppSettings>(initialState.settings);
 
     useEffect(() => {
         saveAppState({
@@ -96,7 +96,15 @@ export function App() {
                     />
                     <Route path="/study/:deckId" element={<StudySessionPage />} />
                     <Route path="/cards" element={<AllCardsPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route
+                        path="/settings"
+                        element={
+                            <SettingsPage
+                                settings={settings}
+                                onUpdateSettings={setSettings}
+                            />
+                        }
+                    />
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
             </div>
