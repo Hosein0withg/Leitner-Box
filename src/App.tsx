@@ -1,20 +1,18 @@
-import { useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { Navbar } from "./components/Navbar";
-import { DecksPage } from "./pages/DecksPage";
-import { DeckDetailPage } from "./pages/DeckDetailPage";
-import { StudySessionPage } from "./pages/StudySessionPage";
-import { AllCardsPage } from "./pages/AllCardsPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { createDeck, createFlashcard } from "./logic/deckLogic";
-import type { Deck, Flashcard, StudySession } from "./types/models";
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { DecksPage } from './pages/DecksPage';
+import { DeckDetailPage } from './pages/DeckDetailPage';
+import { StudySessionPage } from './pages/StudySessionPage';
+import { AllCardsPage } from './pages/AllCardsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { createDeck, createFlashcard } from './logic/deckLogic';
+import type { Deck, Flashcard, StudySession } from './types/models';
 
 export function App() {
     const [decks, setDecks] = useState<Deck[]>([]);
     const [cards, setCards] = useState<Flashcard[]>([]);
-    const [activeSession, setActiveSession] = useState<StudySession | null>(
-        null,
-    );
+    const [activeSession, setActiveSession] = useState<StudySession | null>(null);
 
     const handleAddDeck = (name: string) => {
         setDecks((prev) => [...prev, createDeck(name)]);
@@ -23,9 +21,7 @@ export function App() {
     const handleEditDeck = (deckId: string, newName: string) => {
         const trimmed = newName.trim();
         setDecks((prev) =>
-            prev.map((deck) =>
-                deck.id === deckId ? { ...deck, name: trimmed } : deck,
-            ),
+            prev.map((deck) => (deck.id === deckId ? { ...deck, name: trimmed } : deck))
         );
     };
 
@@ -37,32 +33,17 @@ export function App() {
         }
     };
 
-    const handleAddCard = (
-        deckId: string,
-        question: string,
-        answer: string,
-    ) => {
-        setCards((prev) => [
-            ...prev,
-            createFlashcard(deckId, question, answer),
-        ]);
+    const handleAddCard = (deckId: string, question: string, answer: string) => {
+        setCards((prev) => [...prev, createFlashcard(deckId, question, answer)]);
     };
 
-    const handleEditCard = (
-        cardId: string,
-        question: string,
-        answer: string,
-    ) => {
+    const handleEditCard = (cardId: string, question: string, answer: string) => {
         setCards((prev) =>
             prev.map((card) =>
                 card.id === cardId
-                    ? {
-                          ...card,
-                          question: question.trim(),
-                          answer: answer.trim(),
-                      }
-                    : card,
-            ),
+                    ? { ...card, question: question.trim(), answer: answer.trim() }
+                    : card
+            )
         );
     };
 
@@ -73,7 +54,7 @@ export function App() {
     return (
         <BrowserRouter>
             <Navbar />
-            <div style={{ padding: "1rem" }}>
+            <div className="container">
                 <Routes>
                     <Route
                         path="/"
@@ -99,10 +80,7 @@ export function App() {
                             />
                         }
                     />
-                    <Route
-                        path="/study/:deckId"
-                        element={<StudySessionPage />}
-                    />
+                    <Route path="/study/:deckId" element={<StudySessionPage />} />
                     <Route path="/cards" element={<AllCardsPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />

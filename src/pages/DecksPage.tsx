@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { getDeckStats, validateDeckName } from "../logic/deckLogic";
-import type { Deck, Flashcard } from "../types/models";
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { getDeckStats, validateDeckName } from '../logic/deckLogic';
+import type { Deck, Flashcard } from '../types/models';
 
 interface DecksPageProps {
     decks: Deck[];
@@ -18,11 +18,11 @@ export function DecksPage({
     onEditDeck,
     onDeleteDeck,
 }: DecksPageProps) {
-    const [newName, setNewName] = useState("");
+    const [newName, setNewName] = useState('');
     const [createError, setCreateError] = useState<string | null>(null);
 
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [editingName, setEditingName] = useState("");
+    const [editingName, setEditingName] = useState('');
     const [editError, setEditError] = useState<string | null>(null);
 
     const handleCreateSubmit = (event: FormEvent) => {
@@ -33,7 +33,7 @@ export function DecksPage({
             return;
         }
         onAddDeck(newName);
-        setNewName("");
+        setNewName('');
         setCreateError(null);
     };
 
@@ -45,7 +45,7 @@ export function DecksPage({
 
     const cancelEditing = () => {
         setEditingId(null);
-        setEditingName("");
+        setEditingName('');
         setEditError(null);
     };
 
@@ -62,7 +62,7 @@ export function DecksPage({
 
     const handleDeleteClick = (deck: Deck) => {
         const confirmed = window.confirm(
-            `Delete "${deck.name}"? All flashcards and any unfinished study session in this deck will also be deleted.`,
+            `Delete "${deck.name}"? All flashcards and any unfinished study session in this deck will also be deleted.`
         );
         if (confirmed) {
             onDeleteDeck(deck.id);
@@ -71,14 +71,12 @@ export function DecksPage({
 
     return (
         <main>
-            <h1>Decks</h1>
+            <h1 className="page-title">Decks</h1>
 
-            <form
-                onSubmit={handleCreateSubmit}
-                style={{ marginBottom: "1.5rem" }}
-            >
+            <form onSubmit={handleCreateSubmit} className="form-row">
                 <input
                     type="text"
+                    className="input"
                     value={newName}
                     onChange={(e) => {
                         setNewName(e.target.value);
@@ -87,104 +85,101 @@ export function DecksPage({
                     placeholder="New deck name"
                     aria-label="New deck name"
                 />
-                <button type="submit">Add Deck</button>
+                <button type="submit" className="btn btn-primary">
+                    Add Deck
+                </button>
                 {createError && (
-                    <p role="alert" style={{ color: "crimson" }}>
+                    <p role="alert" className="error-text">
                         {createError}
                     </p>
                 )}
             </form>
 
             {decks.length === 0 ? (
-                <p>No decks yet. Create your first deck above.</p>
+                <div className="empty-state">
+                    No decks yet. Create your first deck above.
+                </div>
             ) : (
-                <ul
-                    style={{
-                        listStyle: "none",
-                        padding: 0,
-                        display: "grid",
-                        gap: "0.75rem",
-                    }}
-                >
+                <ul className="card-list">
                     {decks.map((deck) => {
                         const stats = getDeckStats(deck.id, cards);
                         const isEditing = editingId === deck.id;
 
                         return (
-                            <li
-                                key={deck.id}
-                                style={{
-                                    border: "1px solid #ddd",
-                                    padding: "1rem",
-                                    borderRadius: "6px",
-                                }}
-                            >
+                            <li key={deck.id} className="card">
                                 {isEditing ? (
                                     <form
-                                        onSubmit={(e) =>
-                                            handleEditSubmit(e, deck.id)
-                                        }
+                                        onSubmit={(e) => handleEditSubmit(e, deck.id)}
+                                        className="form-row"
+                                        style={{ marginBottom: 0 }}
                                     >
                                         <input
                                             type="text"
+                                            className="input"
                                             value={editingName}
                                             onChange={(e) => {
                                                 setEditingName(e.target.value);
-                                                if (editError)
-                                                    setEditError(null);
+                                                if (editError) setEditError(null);
                                             }}
                                             aria-label="Edit deck name"
                                         />
-                                        <button type="submit">Save</button>
+                                        <button type="submit" className="btn btn-primary">
+                                            Save
+                                        </button>
                                         <button
                                             type="button"
+                                            className="btn"
                                             onClick={cancelEditing}
                                         >
                                             Cancel
                                         </button>
                                         {editError && (
-                                            <p
-                                                role="alert"
-                                                style={{ color: "crimson" }}
-                                            >
+                                            <p role="alert" className="error-text">
                                                 {editError}
                                             </p>
                                         )}
                                     </form>
                                 ) : (
                                     <div>
-                                        <h2 style={{ margin: "0 0 0.5rem 0" }}>
-                                            {deck.name}
-                                        </h2>
-                                        <p style={{ margin: "0 0 0.75rem 0" }}>
-                                            Total cards: {stats.total} | Due for
-                                            review: {stats.due}
-                                        </p>
-                                        <div
-                                            style={{
-                                                display: "flex",
-                                                gap: "0.5rem",
-                                            }}
-                                        >
-                                            <Link to={`/decks/${deck.id}`}>
+                                        <h2 className="card-title">{deck.name}</h2>
+                                        <div className="card-meta">
+                                            <span className="badge">
+                                                Total: {stats.total}
+                                            </span>
+                                            <span
+                                                className={
+                                                    stats.due > 0
+                                                        ? 'badge badge-due'
+                                                        : 'badge'
+                                                }
+                                            >
+                                                Due: {stats.due}
+                                            </span>
+                                        </div>
+                                        <div className="actions">
+                                            <Link
+                                                to={`/decks/${deck.id}`}
+                                                className="btn btn-secondary"
+                                            >
                                                 View Cards
                                             </Link>
-                                            <Link to={`/study/${deck.id}`}>
+                                            <Link
+                                                to={`/study/${deck.id}`}
+                                                className="btn btn-primary"
+                                            >
                                                 Study
                                             </Link>
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    startEditing(deck)
-                                                }
+                                                className="btn"
+                                                onClick={() => startEditing(deck)}
                                             >
                                                 Edit
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    handleDeleteClick(deck)
-                                                }
+                                                className="btn btn-danger"
+                                                onClick={() => handleDeleteClick(deck)}
                                             >
                                                 Delete
                                             </button>

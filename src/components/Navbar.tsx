@@ -1,11 +1,17 @@
 import { NavLink } from 'react-router-dom';
 
 export function Navbar() {
-  return (
-    <nav style={{ display: 'flex', gap: '1rem', padding: '1rem', borderBottom: '1px solid #ddd' }}>
-      <NavLink to="/">Decks</NavLink>
-      <NavLink to="/cards">All Cards</NavLink>
-      <NavLink to="/settings">Settings</NavLink>
-    </nav>
-  );
+    return (
+        <nav className="navbar">
+            <NavLink to="/" end className="nav-link">
+                Decks
+            </NavLink>
+            <NavLink to="/cards" className="nav-link">
+                All Cards
+            </NavLink>
+            <NavLink to="/settings" className="nav-link">
+                Settings
+            </NavLink>
+        </nav>
+    );
 }
