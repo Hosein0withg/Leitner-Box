@@ -137,6 +137,12 @@ export function App() {
         setActiveSession(null);
     };
 
+    const handleImportData = (importedDecks: Deck[], importedCards: Flashcard[]) => {
+        setDecks(importedDecks);
+        setCards(importedCards);
+        setActiveSession(null);
+    };
+
     return (
         <BrowserRouter>
             <Navbar />
@@ -179,13 +185,19 @@ export function App() {
                             />
                         }
                     />
-                    <Route path="/cards" element={<AllCardsPage />} />
+                    <Route
+                        path="/cards"
+                        element={<AllCardsPage decks={decks} cards={cards} />}
+                    />
                     <Route
                         path="/settings"
                         element={
                             <SettingsPage
                                 settings={settings}
+                                decks={decks}
+                                cards={cards}
                                 onUpdateSettings={setSettings}
+                                onImportData={handleImportData}
                             />
                         }
                     />

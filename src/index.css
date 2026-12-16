@@ -342,3 +342,11 @@ body {
     border-color: var(--color-danger);
     box-shadow: 0 0 0 2px var(--color-danger-soft);
 }
+
+.success-text {
+    width: 100%;
+    margin: var(--space-1) 0 0 0;
+    color: var(--color-success);
+    font-size: var(--font-sm);
+    font-weight: 500;
+}

@@ -67,6 +67,7 @@ export function StudySessionPage({
 
             const nextSession = onAnswerCard(currentCard.id, isCorrect, isTimedOut);
             setShowAnswer(false);
+            setRemainingMs(TIMED_CARD_DURATION_MS);
 
             if (!nextSession) {
                 const finalSession: StudySession = {
@@ -100,7 +101,6 @@ export function StudySessionPage({
         }
 
         const deadline = Date.now() + TIMED_CARD_DURATION_MS;
-        setRemainingMs(TIMED_CARD_DURATION_MS);
 
         const tick = () => {
             const left = Math.max(0, deadline - Date.now());
@@ -234,6 +234,7 @@ export function StudySessionPage({
             const finalSummary = buildSessionSummary(activeSession);
             onEndSession();
             setShowAnswer(false);
+            setRemainingMs(TIMED_CARD_DURATION_MS);
             setSummary(finalSummary);
         };
 
@@ -393,7 +394,10 @@ export function StudySessionPage({
                     <button
                         type="button"
                         className="btn btn-secondary"
-                        onClick={() => onStartSession(deck.id, dueCards, true)}
+                        onClick={() => {
+                            setRemainingMs(TIMED_CARD_DURATION_MS);
+                            onStartSession(deck.id, dueCards, true);
+                        }}
                     >
                         Start Timed Session (15s)
                     </button>
