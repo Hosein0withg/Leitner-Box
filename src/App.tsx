@@ -93,10 +93,15 @@ export function App() {
 
     const handleAnswerCard = (
         cardId: string,
-        isCorrect: boolean
+        isCorrect: boolean,
+        isTimedOut: boolean = false
     ): StudySession | null => {
         if (!activeSession) {
             return null;
+        }
+
+        if (activeSession.cardIds[activeSession.currentIndex] !== cardId) {
+            return activeSession;
         }
 
         const targetCard = cards.find((card) => card.id === cardId);
@@ -115,6 +120,7 @@ export function App() {
             currentIndex: nextIndex,
             correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
             wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
+            timedOutCount: activeSession.timedOutCount + (isTimedOut ? 1 : 0),
             boxChangedCount: activeSession.boxChangedCount + (boxChanged ? 1 : 0),
         };
 

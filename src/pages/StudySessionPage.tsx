@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     buildSessionSummary,
@@ -10,12 +10,19 @@ import {
 } from '../logic/studyLogic';
 import type { Deck, Flashcard, StudySession } from '../types/models';
 
+const TIMED_CARD_DURATION_MS = 15000;
+const WARNING_THRESHOLD_SECONDS = 5;
+
 interface StudySessionPageProps {
     decks: Deck[];
     cards: Flashcard[];
     activeSession: StudySession | null;
     onStartSession: (deckId: string, dueCards: Flashcard[], isTimed: boolean) => void;
-    onAnswerCard: (cardId: string, isCorrect: boolean) => StudySession | null;
+    onAnswerCard: (
+        cardId: string,
+        isCorrect: boolean,
+        isTimedOut?: boolean
+    ) => StudySession | null;
     onEndSession: () => void;
 }
 
@@ -32,8 +39,93 @@ export function StudySessionPage({
 
     const [showAnswer, setShowAnswer] = useState(false);
     const [summary, setSummary] = useState<SessionSummary | null>(null);
+    const [remainingMs, setRemainingMs] = useState(TIMED_CARD_DURATION_MS);
+
+    const submittedIndexRef = useRef<number | null>(null);
 
     const deck = decks.find((item) => item.id === deckId);
+    const isCurrentDeckSession = Boolean(
+        deck && activeSession && activeSession.deckId === deck.id && !summary
+    );
+    const currentCardId =
+        isCurrentDeckSession && activeSession
+            ? activeSession.cardIds[activeSession.currentIndex]
+            : undefined;
+    const currentCard = currentCardId
+        ? cards.find((card) => card.id === currentCardId)
+        : undefined;
+
+    const submitAnswer = useCallback(
+        (isCorrect: boolean, isTimedOut: boolean = false) => {
+            if (!activeSession || !currentCard) {
+                return;
+            }
+            if (submittedIndexRef.current === activeSession.currentIndex) {
+                return;
+            }
+            submittedIndexRef.current = activeSession.currentIndex;
+
+            const nextSession = onAnswerCard(currentCard.id, isCorrect, isTimedOut);
+            setShowAnswer(false);
+
+            if (!nextSession) {
+                const finalSession: StudySession = {
+                    ...activeSession,
+                    correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
+                    wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
+                    timedOutCount: activeSession.timedOutCount + (isTimedOut ? 1 : 0),
+                    boxChangedCount:
+                        activeSession.boxChangedCount +
+                        (isCorrect
+                            ? currentCard.box < 5
+                                ? 1
+                                : 0
+                            : currentCard.box > 1
+                              ? 1
+                              : 0),
+                };
+                setSummary(buildSessionSummary(finalSession));
+            }
+        },
+        [activeSession, currentCard, onAnswerCard]
+    );
+
+    useEffect(() => {
+        submittedIndexRef.current = null;
+    }, [activeSession?.currentIndex, activeSession?.startedAt]);
+
+    useEffect(() => {
+        if (!isCurrentDeckSession || !activeSession?.isTimed || !currentCard) {
+            return;
+        }
+
+        const deadline = Date.now() + TIMED_CARD_DURATION_MS;
+        setRemainingMs(TIMED_CARD_DURATION_MS);
+
+        const tick = () => {
+            const left = Math.max(0, deadline - Date.now());
+            setRemainingMs(left);
+            if (left === 0) {
+                window.clearInterval(intervalId);
+                submitAnswer(false, true);
+            }
+        };
+
+        const intervalId = window.setInterval(tick, 100);
+        document.addEventListener('visibilitychange', tick);
+
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', tick);
+        };
+    }, [
+        isCurrentDeckSession,
+        activeSession?.isTimed,
+        activeSession?.currentIndex,
+        activeSession?.startedAt,
+        currentCard,
+        submitAnswer,
+    ]);
 
     if (!deck) {
         return (
@@ -133,35 +225,10 @@ export function StudySessionPage({
     }
 
     if (activeSession && activeSession.deckId === deck.id) {
-        const currentCardId = activeSession.cardIds[activeSession.currentIndex];
-        const currentCard = cards.find((card) => card.id === currentCardId);
         const totalCards = activeSession.cardIds.length;
-
-        const handleAnswer = (isCorrect: boolean) => {
-            if (!currentCard) {
-                return;
-            }
-            const nextSession = onAnswerCard(currentCard.id, isCorrect);
-            setShowAnswer(false);
-
-            if (!nextSession) {
-                const finalSession: StudySession = {
-                    ...activeSession,
-                    correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
-                    wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
-                    boxChangedCount:
-                        activeSession.boxChangedCount +
-                        (isCorrect
-                            ? currentCard.box < 5
-                                ? 1
-                                : 0
-                            : currentCard.box > 1
-                              ? 1
-                              : 0),
-                };
-                setSummary(buildSessionSummary(finalSession));
-            }
-        };
+        const remainingSeconds = Math.ceil(remainingMs / 1000);
+        const isWarning =
+            activeSession.isTimed && remainingSeconds <= WARNING_THRESHOLD_SECONDS;
 
         const handleEndEarly = () => {
             const finalSummary = buildSessionSummary(activeSession);
@@ -212,9 +279,28 @@ export function StudySessionPage({
                         Correct: {activeSession.correctCount}
                     </span>
                     <span className="badge">Wrong: {activeSession.wrongCount}</span>
+                    {activeSession.isTimed && (
+                        <span
+                            className={
+                                isWarning
+                                    ? 'badge timer-badge timer-warning'
+                                    : 'badge timer-badge'
+                            }
+                            role="timer"
+                            aria-live="polite"
+                        >
+                            Time left: {remainingSeconds}s
+                        </span>
+                    )}
                 </div>
 
-                <section className="card study-card">
+                <section
+                    className={
+                        isWarning
+                            ? 'card study-card study-card-warning'
+                            : 'card study-card'
+                    }
+                >
                     <div className="study-question">{currentCard.question}</div>
 
                     {showAnswer ? (
@@ -224,14 +310,14 @@ export function StudySessionPage({
                                 <button
                                     type="button"
                                     className="btn btn-primary"
-                                    onClick={() => handleAnswer(true)}
+                                    onClick={() => submitAnswer(true)}
                                 >
                                     I knew it
                                 </button>
                                 <button
                                     type="button"
                                     className="btn btn-danger"
-                                    onClick={() => handleAnswer(false)}
+                                    onClick={() => submitAnswer(false)}
                                 >
                                     I didn&apos;t know it
                                 </button>
@@ -303,6 +389,13 @@ export function StudySessionPage({
                         onClick={() => onStartSession(deck.id, dueCards, false)}
                     >
                         Start Study Session
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => onStartSession(deck.id, dueCards, true)}
+                    >
+                        Start Timed Session (15s)
                     </button>
                     <Link to="/" className="btn">
                         Back to Decks

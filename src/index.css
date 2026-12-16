@@ -325,3 +325,20 @@ body {
     font-size: var(--font-xl);
     color: var(--color-text);
 }
+
+.timer-badge {
+    background-color: var(--color-primary-soft);
+    border-color: var(--color-primary-border);
+    color: var(--color-primary-text);
+}
+
+.timer-warning {
+    background-color: var(--color-danger-soft);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+.study-card-warning {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 2px var(--color-danger-soft);
+}
