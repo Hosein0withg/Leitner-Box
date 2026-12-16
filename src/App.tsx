@@ -7,6 +7,8 @@ import { StudySessionPage } from './pages/StudySessionPage';
 import { AllCardsPage } from './pages/AllCardsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { createDeck, createFlashcard } from './logic/deckLogic';
+import { reviewCard } from './logic/leitnerLogic';
+import { createStudySession } from './logic/studyLogic';
 import { loadAppState, saveAppState } from './storage/localStorage';
 import type { AppSettings, Deck, Flashcard, StudySession } from './types/models';
 
@@ -63,6 +65,70 @@ export function App() {
 
     const handleDeleteCard = (cardId: string) => {
         setCards((prev) => prev.filter((card) => card.id !== cardId));
+        setActiveSession((prev) => {
+            if (!prev || !prev.cardIds.includes(cardId)) {
+                return prev;
+            }
+            const nextCardIds = prev.cardIds.filter((id) => id !== cardId);
+            if (nextCardIds.length === 0 || prev.currentIndex >= nextCardIds.length) {
+                return null;
+            }
+            return {
+                ...prev,
+                cardIds: nextCardIds,
+            };
+        });
+    };
+
+    const handleStartSession = (
+        deckId: string,
+        dueCards: Flashcard[],
+        isTimed: boolean
+    ) => {
+        if (dueCards.length === 0) {
+            return;
+        }
+        setActiveSession(createStudySession(deckId, dueCards, isTimed));
+    };
+
+    const handleAnswerCard = (
+        cardId: string,
+        isCorrect: boolean
+    ): StudySession | null => {
+        if (!activeSession) {
+            return null;
+        }
+
+        const targetCard = cards.find((card) => card.id === cardId);
+        if (!targetCard) {
+            return activeSession;
+        }
+
+        const { updatedCard, boxChanged } = reviewCard(targetCard, isCorrect, settings);
+        setCards((prev) =>
+            prev.map((card) => (card.id === cardId ? updatedCard : card))
+        );
+
+        const nextIndex = activeSession.currentIndex + 1;
+        const updatedSession: StudySession = {
+            ...activeSession,
+            currentIndex: nextIndex,
+            correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
+            wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
+            boxChangedCount: activeSession.boxChangedCount + (boxChanged ? 1 : 0),
+        };
+
+        if (nextIndex >= updatedSession.cardIds.length) {
+            setActiveSession(null);
+            return null;
+        }
+
+        setActiveSession(updatedSession);
+        return updatedSession;
+    };
+
+    const handleEndSession = () => {
+        setActiveSession(null);
     };
 
     return (
@@ -94,7 +160,19 @@ export function App() {
                             />
                         }
                     />
-                    <Route path="/study/:deckId" element={<StudySessionPage />} />
+                    <Route
+                        path="/study/:deckId"
+                        element={
+                            <StudySessionPage
+                                decks={decks}
+                                cards={cards}
+                                activeSession={activeSession}
+                                onStartSession={handleStartSession}
+                                onAnswerCard={handleAnswerCard}
+                                onEndSession={handleEndSession}
+                            />
+                        }
+                    />
                     <Route path="/cards" element={<AllCardsPage />} />
                     <Route
                         path="/settings"
