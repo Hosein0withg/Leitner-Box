@@ -6,6 +6,7 @@ import { DeckDetailPage } from './pages/DeckDetailPage';
 import { StudySessionPage } from './pages/StudySessionPage';
 import { AllCardsPage } from './pages/AllCardsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { createClozeCards, syncClozeGroupCards } from './logic/clozeLogic';
 import { createDeck, createFlashcard } from './logic/deckLogic';
 import { reviewCard } from './logic/leitnerLogic';
 import { createStudySession } from './logic/studyLogic';
@@ -53,6 +54,15 @@ export function App() {
         setCards((prev) => [...prev, createFlashcard(deckId, question, answer)]);
     };
 
+    const handleAddClozeCards = (deckId: string, template: string): string | null => {
+        const result = createClozeCards(deckId, template);
+        if (!result.ok) {
+            return result.error;
+        }
+        setCards((prev) => [...prev, ...result.cards]);
+        return null;
+    };
+
     const handleEditCard = (cardId: string, question: string, answer: string) => {
         setCards((prev) =>
             prev.map((card) =>
@@ -61,6 +71,50 @@ export function App() {
                     : card
             )
         );
+    };
+
+    const handleEditClozeGroup = (
+        deckId: string,
+        groupId: string,
+        newTemplate: string
+    ): string | null => {
+        const existingGroupCards = cards.filter((card) => card.clozeGroupId === groupId);
+        const result = syncClozeGroupCards(
+            existingGroupCards,
+            deckId,
+            groupId,
+            newTemplate
+        );
+        if (!result.ok) {
+            return result.error;
+        }
+
+        setCards((prev) => {
+            const firstIndex = prev.findIndex((card) => card.clozeGroupId === groupId);
+            const remaining = prev.filter((card) => card.clozeGroupId !== groupId);
+            if (firstIndex === -1) {
+                return [...remaining, ...result.updatedCards];
+            }
+            const next = [...remaining];
+            next.splice(firstIndex, 0, ...result.updatedCards);
+            return next;
+        });
+
+        if (result.removedCardIds.length > 0) {
+            const removedSet = new Set(result.removedCardIds);
+            setActiveSession((prev) => {
+                if (!prev) {
+                    return null;
+                }
+                const nextCardIds = prev.cardIds.filter((id) => !removedSet.has(id));
+                if (nextCardIds.length === 0 || prev.currentIndex >= nextCardIds.length) {
+                    return null;
+                }
+                return { ...prev, cardIds: nextCardIds };
+            });
+        }
+
+        return null;
     };
 
     const handleDeleteCard = (cardId: string) => {
@@ -167,7 +221,9 @@ export function App() {
                                 decks={decks}
                                 cards={cards}
                                 onAddCard={handleAddCard}
+                                onAddClozeCards={handleAddClozeCards}
                                 onEditCard={handleEditCard}
+                                onEditClozeGroup={handleEditClozeGroup}
                                 onDeleteCard={handleDeleteCard}
                             />
                         }

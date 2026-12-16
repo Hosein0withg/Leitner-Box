@@ -38,6 +38,10 @@ function isValidDeck(value: unknown): value is Deck {
     );
 }
 
+function isOptionalNonEmptyString(value: unknown): value is string | undefined {
+    return value === undefined || isNonEmptyString(value);
+}
+
 function isValidFlashcard(value: unknown): value is Flashcard {
     if (!isRecord(value)) {
         return false;
@@ -49,7 +53,10 @@ function isValidFlashcard(value: unknown): value is Flashcard {
         isNonEmptyString(value.answer) &&
         isValidBoxNumber(value.box) &&
         isFiniteNumber(value.nextReviewAt) &&
-        isFiniteNumber(value.createdAt)
+        isFiniteNumber(value.createdAt) &&
+        isOptionalNonEmptyString(value.clozeGroupId) &&
+        isOptionalNonEmptyString(value.clozeTemplate) &&
+        isOptionalNonEmptyString(value.clozeBlankText)
     );
 }
 
@@ -121,14 +128,17 @@ export function parseImportData(rawText: string): ImportResult {
         }
         cardIds.add(item.id);
         cards.push({
-            id: item.id,
-            deckId: item.deckId,
-            question: item.question.trim(),
-            answer: item.answer.trim(),
-            box: item.box,
-            nextReviewAt: item.nextReviewAt,
-            createdAt: item.createdAt,
-        });
+                    id: item.id,
+                    deckId: item.deckId,
+                    question: item.question.trim(),
+                    answer: item.answer.trim(),
+                    box: item.box,
+                    nextReviewAt: item.nextReviewAt,
+                    createdAt: item.createdAt,
+                    ...(item.clozeGroupId ? { clozeGroupId: item.clozeGroupId } : {}),
+                    ...(item.clozeTemplate ? { clozeTemplate: item.clozeTemplate.trim() } : {}),
+                    ...(item.clozeBlankText ? { clozeBlankText: item.clozeBlankText.trim() } : {}),
+                });
     }
 
     return { ok: true, decks, cards };

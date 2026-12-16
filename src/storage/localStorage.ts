@@ -53,6 +53,10 @@ function isValidDeck(value: unknown): value is Deck {
     );
 }
 
+function isOptionalNonEmptyString(value: unknown): value is string | undefined {
+    return value === undefined || isNonEmptyString(value);
+}
+
 function isValidFlashcard(value: unknown): value is Flashcard {
     if (!isRecord(value)) {
         return false;
@@ -64,7 +68,10 @@ function isValidFlashcard(value: unknown): value is Flashcard {
         isNonEmptyString(value.answer) &&
         isValidBoxNumber(value.box) &&
         isFiniteNumber(value.nextReviewAt) &&
-        isFiniteNumber(value.createdAt)
+        isFiniteNumber(value.createdAt) &&
+        isOptionalNonEmptyString(value.clozeGroupId) &&
+        isOptionalNonEmptyString(value.clozeTemplate) &&
+        isOptionalNonEmptyString(value.clozeBlankText)
     );
 }
 
