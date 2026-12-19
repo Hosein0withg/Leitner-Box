@@ -10,7 +10,11 @@ import { SettingsPage } from './pages/SettingsPage';
 import { createClozeCards, syncClozeGroupCards } from './logic/clozeLogic';
 import { createDeck, createFlashcard } from './logic/deckLogic';
 import { reviewCard } from './logic/leitnerLogic';
-import { createStudySession } from './logic/studyLogic';
+import {
+    applyAnswerToSession,
+    createStudySession,
+    removeCardsFromSession,
+} from './logic/studyLogic';
 import {
     EMPTY_SESSION_HISTORY,
     popRedoHistory,
@@ -114,16 +118,7 @@ export function App() {
 
         if (result.removedCardIds.length > 0) {
             const removedSet = new Set(result.removedCardIds);
-            setActiveSession((prev) => {
-                if (!prev) {
-                    return null;
-                }
-                const nextCardIds = prev.cardIds.filter((id) => !removedSet.has(id));
-                if (nextCardIds.length === 0 || prev.currentIndex >= nextCardIds.length) {
-                    return null;
-                }
-                return { ...prev, cardIds: nextCardIds };
-            });
+            setActiveSession((prev) => removeCardsFromSession(prev, removedSet));
             setSessionHistory(EMPTY_SESSION_HISTORY);
         }
 
@@ -132,19 +127,7 @@ export function App() {
 
     const handleDeleteCard = (cardId: string) => {
         setCards((prev) => prev.filter((card) => card.id !== cardId));
-        setActiveSession((prev) => {
-            if (!prev || !prev.cardIds.includes(cardId)) {
-                return prev;
-            }
-            const nextCardIds = prev.cardIds.filter((id) => id !== cardId);
-            if (nextCardIds.length === 0 || prev.currentIndex >= nextCardIds.length) {
-                return null;
-            }
-            return {
-                ...prev,
-                cardIds: nextCardIds,
-            };
-        });
+        setActiveSession((prev) => removeCardsFromSession(prev, new Set([cardId])));
         if (activeSession?.cardIds.includes(cardId)) {
             setSessionHistory(EMPTY_SESSION_HISTORY);
         }
@@ -180,22 +163,19 @@ export function App() {
             return activeSession;
         }
 
-        const { updatedCard, boxChanged } = reviewCard(targetCard, isCorrect, settings);
+        const { updatedCard } = reviewCard(targetCard, isCorrect, settings);
         setCards((prev) =>
             prev.map((card) => (card.id === cardId ? updatedCard : card))
         );
 
-        const nextIndex = activeSession.currentIndex + 1;
-        const updatedSession: StudySession = {
-            ...activeSession,
-            currentIndex: nextIndex,
-            correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
-            wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
-            timedOutCount: activeSession.timedOutCount + (isTimedOut ? 1 : 0),
-            boxChangedCount: activeSession.boxChangedCount + (boxChanged ? 1 : 0),
-        };
+        const updatedSession = applyAnswerToSession(
+            activeSession,
+            targetCard,
+            isCorrect,
+            isTimedOut
+        );
 
-        if (nextIndex >= updatedSession.cardIds.length) {
+        if (updatedSession.currentIndex >= updatedSession.cardIds.length) {
             setActiveSession(null);
             setSessionHistory(EMPTY_SESSION_HISTORY);
             return null;

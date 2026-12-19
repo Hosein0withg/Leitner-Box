@@ -15,10 +15,18 @@ export function getNextBox(currentBox: BoxNumber, isCorrect: boolean): BoxNumber
     if (!isCorrect) {
         return 1;
     }
-    if (currentBox === 5) {
-        return 5;
+
+    switch (currentBox) {
+        case 1:
+            return 2;
+        case 2:
+            return 3;
+        case 3:
+            return 4;
+        case 4:
+        case 5:
+            return 5;
     }
-    return (currentBox + 1) as BoxNumber;
 }
 
 export function getIntervalMs(

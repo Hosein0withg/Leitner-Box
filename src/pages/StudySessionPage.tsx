@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+    applyAnswerToSession,
     buildSessionSummary,
     formatDateTime,
     formatDuration,
@@ -78,21 +79,12 @@ export function StudySessionPage({
             setRemainingMs(TIMED_CARD_DURATION_MS);
 
             if (!nextSession) {
-                const finalSession: StudySession = {
-                    ...activeSession,
-                    correctCount: activeSession.correctCount + (isCorrect ? 1 : 0),
-                    wrongCount: activeSession.wrongCount + (isCorrect ? 0 : 1),
-                    timedOutCount: activeSession.timedOutCount + (isTimedOut ? 1 : 0),
-                    boxChangedCount:
-                        activeSession.boxChangedCount +
-                        (isCorrect
-                            ? currentCard.box < 5
-                                ? 1
-                                : 0
-                            : currentCard.box > 1
-                              ? 1
-                              : 0),
-                };
+                const finalSession = applyAnswerToSession(
+                    activeSession,
+                    currentCard,
+                    isCorrect,
+                    isTimedOut
+                );
                 setSummary(buildSessionSummary(finalSession));
             }
         },

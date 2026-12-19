@@ -1,4 +1,5 @@
 import { isCardDue } from './deckLogic';
+import { getNextBox } from './leitnerLogic';
 import type { Flashcard, StudySession } from '../types/models';
 
 export interface SessionSummary {
@@ -54,6 +55,42 @@ export function createStudySession(
         boxChangedCount: 0,
         isTimed,
         startedAt: now,
+    };
+}
+
+export function applyAnswerToSession(
+    session: StudySession,
+    card: Flashcard,
+    isCorrect: boolean,
+    isTimedOut: boolean = false
+): StudySession {
+    const nextBox = getNextBox(card.box, isCorrect);
+    const boxChanged = nextBox !== card.box;
+
+    return {
+        ...session,
+        currentIndex: session.currentIndex + 1,
+        correctCount: session.correctCount + (isCorrect ? 1 : 0),
+        wrongCount: session.wrongCount + (isCorrect ? 0 : 1),
+        timedOutCount: session.timedOutCount + (isTimedOut ? 1 : 0),
+        boxChangedCount: session.boxChangedCount + (boxChanged ? 1 : 0),
+    };
+}
+
+export function removeCardsFromSession(
+    session: StudySession | null,
+    removedCardIds: Set<string>
+): StudySession | null {
+    if (!session) {
+        return null;
+    }
+    const nextCardIds = session.cardIds.filter((id) => !removedCardIds.has(id));
+    if (nextCardIds.length === 0 || session.currentIndex >= nextCardIds.length) {
+        return null;
+    }
+    return {
+        ...session,
+        cardIds: nextCardIds,
     };
 }
 
