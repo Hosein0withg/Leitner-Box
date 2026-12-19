@@ -10,6 +10,13 @@ import { createClozeCards, syncClozeGroupCards } from './logic/clozeLogic';
 import { createDeck, createFlashcard } from './logic/deckLogic';
 import { reviewCard } from './logic/leitnerLogic';
 import { createStudySession } from './logic/studyLogic';
+import {
+    EMPTY_SESSION_HISTORY,
+    popRedoHistory,
+    popUndoHistory,
+    pushSessionHistory,
+    type SessionHistoryState,
+} from './logic/undoRedoLogic';
 import { loadAppState, saveAppState } from './storage/localStorage';
 import type { AppSettings, Deck, Flashcard, StudySession } from './types/models';
 
@@ -21,6 +28,9 @@ export function App() {
         initialState.activeSession
     );
     const [settings, setSettings] = useState<AppSettings>(initialState.settings);
+    const [sessionHistory, setSessionHistory] = useState<SessionHistoryState>(
+        EMPTY_SESSION_HISTORY
+    );
 
     useEffect(() => {
         saveAppState({
@@ -47,6 +57,7 @@ export function App() {
         setCards((prev) => prev.filter((card) => card.deckId !== deckId));
         if (activeSession?.deckId === deckId) {
             setActiveSession(null);
+            setSessionHistory(EMPTY_SESSION_HISTORY);
         }
     };
 
@@ -112,6 +123,7 @@ export function App() {
                 }
                 return { ...prev, cardIds: nextCardIds };
             });
+            setSessionHistory(EMPTY_SESSION_HISTORY);
         }
 
         return null;
@@ -132,6 +144,9 @@ export function App() {
                 cardIds: nextCardIds,
             };
         });
+        if (activeSession?.cardIds.includes(cardId)) {
+            setSessionHistory(EMPTY_SESSION_HISTORY);
+        }
     };
 
     const handleStartSession = (
@@ -143,6 +158,7 @@ export function App() {
             return;
         }
         setActiveSession(createStudySession(deckId, dueCards, isTimed));
+        setSessionHistory(EMPTY_SESSION_HISTORY);
     };
 
     const handleAnswerCard = (
@@ -180,22 +196,95 @@ export function App() {
 
         if (nextIndex >= updatedSession.cardIds.length) {
             setActiveSession(null);
+            setSessionHistory(EMPTY_SESSION_HISTORY);
             return null;
         }
 
         setActiveSession(updatedSession);
+        if (!activeSession.isTimed) {
+            setSessionHistory((prev) =>
+                pushSessionHistory(prev, {
+                    cardId,
+                    previousCard: targetCard,
+                    updatedCard,
+                    previousSession: activeSession,
+                    nextSession: updatedSession,
+                })
+            );
+        }
         return updatedSession;
+    };
+
+    const handleUndoAnswer = () => {
+        if (!activeSession || activeSession.isTimed) {
+            return;
+        }
+
+        const popped = popUndoHistory(sessionHistory);
+        if (!popped) {
+            return;
+        }
+
+        const { entry, nextHistory } = popped;
+        setCards((prev) =>
+            prev.map((card) =>
+                card.id === entry.cardId
+                    ? {
+                        ...card,
+                        box: entry.previousCard.box,
+                        nextReviewAt: entry.previousCard.nextReviewAt,
+                    }
+                    : card
+            )
+        );
+        setActiveSession(entry.previousSession);
+        setSessionHistory(nextHistory);
+    };
+
+    const handleRedoAnswer = () => {
+        if (!activeSession || activeSession.isTimed) {
+            return;
+        }
+
+        const popped = popRedoHistory(sessionHistory);
+        if (!popped) {
+            return;
+        }
+
+        const { entry, nextHistory } = popped;
+        setCards((prev) =>
+            prev.map((card) =>
+                card.id === entry.cardId
+                    ? {
+                        ...card,
+                        box: entry.updatedCard.box,
+                        nextReviewAt: entry.updatedCard.nextReviewAt,
+                    }
+                    : card
+            )
+        );
+        setActiveSession(entry.nextSession);
+        setSessionHistory(nextHistory);
     };
 
     const handleEndSession = () => {
         setActiveSession(null);
+        setSessionHistory(EMPTY_SESSION_HISTORY);
     };
 
     const handleImportData = (importedDecks: Deck[], importedCards: Flashcard[]) => {
         setDecks(importedDecks);
         setCards(importedCards);
         setActiveSession(null);
+        setSessionHistory(EMPTY_SESSION_HISTORY);
     };
+
+    const canUndo = Boolean(
+        activeSession && !activeSession.isTimed && sessionHistory.undoStack.length > 0
+    );
+    const canRedo = Boolean(
+        activeSession && !activeSession.isTimed && sessionHistory.redoStack.length > 0
+    );
 
     return (
         <BrowserRouter>
@@ -235,8 +324,12 @@ export function App() {
                                 decks={decks}
                                 cards={cards}
                                 activeSession={activeSession}
+                                canUndo={canUndo}
+                                canRedo={canRedo}
                                 onStartSession={handleStartSession}
                                 onAnswerCard={handleAnswerCard}
+                                onUndo={handleUndoAnswer}
+                                onRedo={handleRedoAnswer}
                                 onEndSession={handleEndSession}
                             />
                         }

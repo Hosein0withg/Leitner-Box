@@ -17,12 +17,16 @@ interface StudySessionPageProps {
     decks: Deck[];
     cards: Flashcard[];
     activeSession: StudySession | null;
+    canUndo: boolean;
+    canRedo: boolean;
     onStartSession: (deckId: string, dueCards: Flashcard[], isTimed: boolean) => void;
     onAnswerCard: (
         cardId: string,
         isCorrect: boolean,
         isTimedOut?: boolean
     ) => StudySession | null;
+    onUndo: () => void;
+    onRedo: () => void;
     onEndSession: () => void;
 }
 
@@ -30,8 +34,12 @@ export function StudySessionPage({
     decks,
     cards,
     activeSession,
+    canUndo,
+    canRedo,
     onStartSession,
     onAnswerCard,
+    onUndo,
+    onRedo,
     onEndSession,
 }: StudySessionPageProps) {
     const { deckId } = useParams<{ deckId: string }>();
@@ -238,6 +246,16 @@ export function StudySessionPage({
             setSummary(finalSummary);
         };
 
+        const handleUndoClick = () => {
+            onUndo();
+            setShowAnswer(false);
+        };
+
+        const handleRedoClick = () => {
+            onRedo();
+            setShowAnswer(false);
+        };
+
         if (!currentCard) {
             return (
                 <main>
@@ -262,13 +280,35 @@ export function StudySessionPage({
                     <h1 className="page-title" style={{ marginBottom: 0 }}>
                         {deck.name}
                     </h1>
-                    <button
-                        type="button"
-                        className="btn btn-danger"
-                        onClick={handleEndEarly}
-                    >
-                        End Session Early
-                    </button>
+                    <div className="actions">
+                        {!activeSession.isTimed && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={!canUndo}
+                                    onClick={handleUndoClick}
+                                >
+                                    Undo
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    disabled={!canRedo}
+                                    onClick={handleRedoClick}
+                                >
+                                    Redo
+                                </button>
+                            </>
+                        )}
+                        <button
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={handleEndEarly}
+                        >
+                            End Session Early
+                        </button>
+                    </div>
                 </div>
 
                 <div className="card-meta" style={{ marginBottom: '1rem' }}>

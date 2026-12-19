@@ -350,3 +350,9 @@ body {
     font-size: var(--font-sm);
     font-weight: 500;
 }
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
