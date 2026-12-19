@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { DecksPage } from './pages/DecksPage';
 import { DeckDetailPage } from './pages/DeckDetailPage';
 import { StudySessionPage } from './pages/StudySessionPage';
+import { WrittenQuizPage } from './pages/WrittenQuizPage';
 import { AllCardsPage } from './pages/AllCardsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { createClozeCards, syncClozeGroupCards } from './logic/clozeLogic';
@@ -333,6 +334,10 @@ export function App() {
                                 onEndSession={handleEndSession}
                             />
                         }
+                    />
+                    <Route
+                        path="/quiz/:deckId"
+                        element={<WrittenQuizPage decks={decks} cards={cards} />}
                     />
                     <Route
                         path="/cards"
